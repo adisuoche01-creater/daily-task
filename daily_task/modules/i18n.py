@@ -1,0 +1,148 @@
+"""Bilingual Amharic & English UI translation dictionary for DailyTask Pro."""
+
+from __future__ import annotations
+
+from typing import Dict
+
+STRINGS: Dict[str, Dict[str, str]] = {
+    "en": {
+        "app_name": "Automated Daily Task Reminder System",
+        "nav_dashboard": "Dashboard",
+        "nav_tasks": "Tasks",
+        "nav_calendar": "Calendar",
+        "nav_notepad": "Notepad",
+        "nav_alerts": "Alerts",
+        "nav_settings": "Settings",
+        "add_task": "+ New Task",
+        "save": "Save",
+        "cancel": "Cancel",
+        "delete": "Delete",
+        "edit": "Edit",
+        "complete": "Complete",
+        "reopen": "Reopen",
+        "search": "Search...",
+        "total_tasks": "Total Tasks",
+        "completed": "Completed",
+        "pending": "Pending",
+        "overdue": "Overdue",
+        "daily_report": "Daily Report",
+        "weekly_report": "Weekly Report",
+        "upcoming_tasks": "Upcoming Tasks",
+        "overdue_tasks": "Overdue Tasks",
+        "completed_tasks": "Completed Tasks",
+        "all_tasks": "All Tasks",
+        "no_tasks": "No tasks found for this filter.",
+        "priority_low": "Low",
+        "priority_medium": "Medium",
+        "priority_high": "High",
+        "recur_none": "Once",
+        "recur_daily": "Daily",
+        "recur_weekly": "Weekly",
+        "recur_monthly": "Monthly",
+        "notepad_title": "Daily Notepad",
+        "new_note": "+ New Note",
+        "saved": "Saved",
+        "saving": "Saving...",
+        "alerts_title": "Notification Center",
+        "clear_history": "Clear History",
+        "no_alerts": "No notifications sent yet.",
+        "settings_title": "Settings",
+        "language": "Language",
+        "theme": "Theme",
+        "light_mode": "Light",
+        "dark_mode": "Dark",
+        "voice_settings": "Voice Alert (TTS)",
+        "test_voice": "Test Voice",
+        "telegram_settings": "Telegram Integration",
+        "test_telegram": "Test Telegram Connection",
+        "fetch_chat_id": "Find Chat ID from Bot",
+        "telegram_chat_id_help": (
+            "Why Chat ID is required: Telegram Bot API does not allow sending private messages "
+            "using only a @username. Start a chat with your bot and press 'Find Chat ID from Bot'."
+        ),
+        "email_settings": "Email SMTP Integration",
+        "test_email": "Send Test Email",
+        "save_settings": "Save Settings",
+        "settings_saved": "Settings saved securely.",
+        "voice_reminder_tpl": "Reminder: {title}. It is scheduled for {time}.",
+        "lunch_sample": "It's lunchtime. Please take your lunch.",
+        "prev_month": "< Prev",
+        "next_month": "Next >",
+    },
+    "am": {
+        "app_name": "አውቶማቲክ የዕለት ተግባር ማሳሰቢያ ሲስተም",
+        "nav_dashboard": "ዳሽቦርድ",
+        "nav_tasks": "ተግባራት",
+        "nav_calendar": "ቀን መቁጠሪያ",
+        "nav_notepad": "ማስታወሻ",
+        "nav_alerts": "ማሳወቂያዎች",
+        "nav_settings": "ቅንብሮች",
+        "add_task": "+ አዲስ ተግባር",
+        "save": "አስቀምጥ",
+        "cancel": "ሰርዝ",
+        "delete": "አጥፋ",
+        "edit": "አስተካክል",
+        "complete": "ተጠናቋል",
+        "reopen": "እንደገና ክፈት",
+        "search": "ፈልግ...",
+        "total_tasks": "ጠቅላላ ተግባራት",
+        "completed": "የተጠናቀቁ",
+        "pending": "በመጠባበቅ ላይ",
+        "overdue": "ያለፈባቸው",
+        "daily_report": "የዕለት ሪፖርት",
+        "weekly_report": "የሳምንት ሪፖርት",
+        "upcoming_tasks": "ቀጣይ ተግባራት",
+        "overdue_tasks": "ያለፈባቸው ተግባራት",
+        "completed_tasks": "የተጠናቀቁ ተግባራት",
+        "all_tasks": "ሁሉም ተግባራት",
+        "no_tasks": "በዚህ ማጣሪያ ተግባር አልተገኘም።",
+        "priority_low": "ዝቅተኛ",
+        "priority_medium": "መካከለኛ",
+        "priority_high": "ከፍተኛ",
+        "recur_none": "አንድ ጊዜ",
+        "recur_daily": "በየቀኑ",
+        "recur_weekly": "በየሳምንቱ",
+        "recur_monthly": "በየወሩ",
+        "notepad_title": "የዕለት ማስታወሻ",
+        "new_note": "+ አዲስ ማስታወሻ",
+        "saved": "ተቀምጧል",
+        "saving": "በማስቀመጥ ላይ...",
+        "alerts_title": "የማሳወቂያ ማዕከል",
+        "clear_history": "ታሪክ አጽዳ",
+        "no_alerts": "እስካሁን የተላከ ማሳወቂያ የለም።",
+        "settings_title": "ቅንብሮች",
+        "language": "ቋንቋ",
+        "theme": "ገጽታ",
+        "light_mode": "ብርሃን",
+        "dark_mode": "ጨለማ",
+        "voice_settings": "የድምፅ ማሳሰቢያ (TTS)",
+        "test_voice": "ድምፅ ሞክር",
+        "telegram_settings": "የቴሌግራም ማገናኛ",
+        "test_telegram": "ቴሌግራም ሞክር",
+        "fetch_chat_id": "Chat ID ከቦት ፈልግ",
+        "telegram_chat_id_help": (
+            "Chat ID ለምን ያስፈልጋል? የቴሌግራም Bot API በ @username ብቻ የግል መልዕክት መላክ አይፈቅድም። "
+            "መጀመሪያ ለቦትዎ መልዕክት ይላኩ ከዚያ 'Chat ID ከቦት ፈልግ' የሚለውን ይጫኑ።"
+        ),
+        "email_settings": "የኢሜይል SMTP ማገናኛ",
+        "test_email": "ኢሜይል ሞክር",
+        "save_settings": "ቅንብሮችን አስቀምጥ",
+        "settings_saved": "ቅንብሮች በደህንነት ተቀምጠዋል።",
+        "voice_reminder_tpl": "ማሳሰቢያ፡ {title}። ሰዓት {time} ደርሷል።",
+        "lunch_sample": "የምሳ ሰዓት ደርሷል። እባክዎ ምሳ ይብሉ።",
+        "prev_month": "< ያለፈው",
+        "next_month": "ቀጣዩ >",
+    },
+}
+
+
+def tr(lang: str, key: str, **kwargs: object) -> str:
+    """Lookup localized UI string with English fallback."""
+    bucket = STRINGS.get(lang, STRINGS["en"])
+    text = bucket.get(key) or STRINGS["en"].get(key) or key
+    if kwargs:
+        try:
+            return text.format(**kwargs)
+        except Exception:
+            return text
+    return text

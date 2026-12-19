@@ -1,0 +1,32 @@
+# DailyTask Pro — Python Dependencies
+# Core Cross-Platform GUI (PC & Android)
+kivy>=2.3.0
+
+# Scheduling & Automation
+APScheduler>=3.10.4
+
+# Cross-Platform Native Notifications (Windows Toast / Android)
+plyer>=2.1.0
+
+# Amharic & English Voice Alerts (TTS)
+# edge-tts provides verified natural Amharic neural voices (am-ET-MekdesNeural / am-ET-AmehaNeural) [ONLINE]
+edge-tts>=6.1.12
+# Audio playback for generated MP3/WAV alerts on desktop
+pygame>=2.5.2; sys_platform != "android"
+# Offline English fallback TTS on Windows/Linux (Windows SAPI5 does NOT include Amharic by default)
+pyttsx3>=2.90; sys_platform == "win32" or sys_platform == "linux"
+
+# Telegram Bot Integration
+python-telegram-bot>=21.6
+
+# Credential Encryption (secure local storage for Bot Token & SMTP password)
+cryptography>=42.0.0
+
+# Environment Variable Loading
+python-dotenv>=1.0.1
+
+# Optional OS Keyring (recommended on Windows Desktop; falls back to encrypted SQLite on Android)
+keyring>=25.2.0; sys_platform == "win32" or sys_platform == "darwin"
+
+# Testing & Development
+pytest>=8.2.0

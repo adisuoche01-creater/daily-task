@@ -1,0 +1,6 @@
+{
+  "name": "Daily Task — የዕለት ተግባር",
+  "description": "Modern daily task planner and scheduler with Amharic & English voice alerts, notifications, Telegram Bot & Email services, notepad, and persistent SQLite storage.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
