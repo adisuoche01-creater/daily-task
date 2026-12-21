@@ -93,9 +93,9 @@ export function CalendarView({
   return (
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
       {/* Monthly Grid */}
-      <section className="rounded-xl border border-slate-200 bg-white p-5 sm:p-6 lg:col-span-8 dark:border-slate-800 dark:bg-slate-900">
-        <div className="flex items-center justify-between gap-3">
-          <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100">
+      <section className="rounded-xl border border-slate-200 bg-white p-4 sm:p-6 lg:col-span-8 dark:border-slate-800 dark:bg-slate-900">
+        <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3">
+          <h2 className="text-base font-semibold text-slate-900 sm:text-lg dark:text-slate-100">
             {monthLabel}
           </h2>
           <div className="flex items-center gap-1.5">
@@ -140,7 +140,7 @@ export function CalendarView({
         <div className="mt-1 grid grid-cols-7 gap-1">
           {calendarCells.map((cell, idx) => {
             if (!cell.date || cell.day === null) {
-              return <div key={`empty-${idx}`} className="h-16 sm:h-20" />;
+              return <div key={`empty-${idx}`} className="h-12 sm:h-20" />;
             }
             const dayTasks = tasksByDate.get(cell.date) ?? [];
             const pendingCount = dayTasks.filter((tk) => tk.status === 'pending').length;
@@ -152,7 +152,7 @@ export function CalendarView({
                 key={cell.date}
                 type="button"
                 onClick={() => setSelectedDate(cell.date!)}
-                className={`flex h-16 flex-col items-start justify-between rounded-lg border p-2 text-left transition-colors sm:h-20 ${
+                className={`flex h-12 flex-col items-start justify-between rounded-lg border p-1.5 text-left transition-colors sm:h-20 sm:p-2 ${
                   isSelected
                     ? 'border-teal-600 bg-teal-50/70 dark:border-teal-500 dark:bg-teal-950/40'
                     : isToday

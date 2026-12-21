@@ -76,6 +76,9 @@ const en = {
   navNotepad: 'Notepad',
   navAlerts: 'Alerts',
   navSettings: 'Settings',
+  navDevelopedBy: 'Developed by',
+  developedByRole: 'System Developer',
+  developedByName: 'Adisu Oche',
   calendarTitle: 'Calendar',
   calendarSubtitle: 'Browse your monthly schedule and click any day to add or review tasks.',
   prevMonth: 'Previous month',
@@ -367,6 +370,9 @@ const am: Record<TranslationKeys, string> = {
   navNotepad: 'ማስታወሻ',
   navAlerts: 'ማሳወቂያዎች',
   navSettings: 'ቅንብሮች',
+  navDevelopedBy: 'Developed by',
+  developedByRole: 'System Developer',
+  developedByName: 'Adisu Oche',
   calendarTitle: 'ቀን መቁጠሪያ',
   calendarSubtitle: 'የወሩን መርሃ ግብር ይመልከቱ እና ተግባር ለመጨመር ማንኛውንም ቀን ይንኩ።',
   prevMonth: 'ያለፈው ወር',
@@ -644,9 +650,102 @@ export function t(lang: LanguageCode, key: TranslationKeys): string {
 export function formatReminderSpeech(
   lang: LanguageCode,
   title: string,
-  dueTime: string
+  _dueTime: string
 ): string {
-  return lang === 'am'
-    ? `ማሳሰቢያ፡ ${title}። የተመደበው ሰዓት ${dueTime} ደርሷል።`
-    : `Reminder: ${title}. It is scheduled for ${dueTime}.`;
+  const cleanTitle = title.trim().replace(/\s+/g, ' ');
+  if (!cleanTitle) {
+    return lang === 'am'
+      ? 'ማሳሰቢያ፡ የተመደበው ሰዓት ደርሷል።'
+      : 'Reminder: It is time for your scheduled task.';
+  }
+  if (lang === 'am') {
+    if (
+      cleanTitle.includes('ሰዓቱ ስለደረሰ') ||
+      cleanTitle.includes('አሁን ሂድ') ||
+      cleanTitle.includes('በግዜ ሂድ')
+    ) {
+      return /[።!.]$/.test(cleanTitle) ? cleanTitle : `${cleanTitle}።`;
+    }
+    const core = cleanTitle.replace(/[።.!?,;:]+$/, '');
+
+    // 1) Play / sports (e.g. "ኳስ እጫወታለሁ" / "ኳስ እጫወታለው" / "ኳስ")
+    if (/እጫወታለ|ልጫወት|መጫወት|ኳስ/.test(core)) {
+      const subject = core.replace(/\s*(?:እጫወታለ[ሁው]|ልጫወት|መጫወት|ለመጫወት)$/, '').trim() || 'ጨዋታ';
+      return `ማሳሰቢያ፡ ${subject} ለመጫወት ሰዓቱ ስለደረሰ በግዜ ሂድ።`;
+    }
+
+    // 2) First-person / infinitive verbs -> natural second-person command
+    const rules: Array<[RegExp, string]> = [
+      [/\s*(?:እበላለ[ሁው]|ልብላ|መብላት|ለመብላት)$/, 'ብላ'],
+      [/\s*(?:እጠጣለ[ሁው]|ልጠጣ|መጠጣት|ለመጠጣት)$/, 'ጠጣ'],
+      [/\s*(?:አነባለ[ሁው]|ላንብብ|ማንበብ|ለማንበብ)$/, 'አንብብ'],
+      [/\s*(?:አጠናለ[ሁው]|ላጥና|ማጥናት|ለማጥናት)$/, 'አጥና'],
+      [/\s*(?:እተኛለ[ሁው]|ልተኛ|መተኛት|ለመተኛት)$/, 'ተኛ'],
+      [/\s*(?:እነሳለ[ሁው]|ልነሳ|መነሳት|ለመነሳት)$/, 'ተነስ'],
+      [/\s*(?:እጸልያለ[ሁው]|ልጸልይ|መጸለይ|ለመጸለይ)$/, 'ጸልይ'],
+      [/\s*(?:እሰግዳለ[ሁው]|ልስገድ|መስገድ|ለመስገድ)$/, 'ስገድ'],
+      [/\s*(?:እወስዳለ[ሁው]|ልውሰድ|መውሰድ|ለመውሰድ)$/, 'ውሰድ'],
+      [/\s*(?:እታጠባለ[ሁው]|ልታጠብ|መታጠብ|ለመታጠብ)$/, 'ታጠብ'],
+      [/\s*(?:እጽፋለ[ሁው]|ልጻፍ|መጻፍ|ለመጻፍ)$/, 'ጻፍ'],
+      [/\s*(?:እመለሳለ[ሁው]|ልመለስ|መመለስ|ለመመለስ)$/, 'ተመለስ'],
+      [/\s*(?:እገዛለ[ሁው]|ልግዛ|መግዛት|ለመግዛት)$/, 'ግዛ'],
+      [/\s*(?:እደውላለ[ሁው]|ልደውል|መደወል|ለመደወል)$/, 'ደውል'],
+      [/\s*(?:አዘጋጃለ[ሁው]|ላዘጋጅ|ማዘጋጀት|ለማዘጋጀት)$/, 'አዘጋጅ'],
+      [/\s*(?:አጸዳለ[ሁው]|ላጽዳ|ማጽዳት|ለማጽዳት)$/, 'አጽዳ'],
+      [/\s*(?:እማራለ[ሁው]|ልማር|መማር|ለመማር)$/, 'ተማር'],
+      [/\s*(?:እገናኛለ[ሁው]|ልገናኝ|መገናኘት|ለመገናኘት)$/, 'ተገናኝ'],
+      [/\s*(?:እለማመዳለ[ሁው]|ልለማመድ|መለማመድ|ለመለማመድ)$/, 'ተለማመድ'],
+      [/\s*(?:እሰራለ[ሁው]|ልስራ|መስራት|ለመስራት)$/, 'ስራ'],
+    ];
+    for (const [pattern, cmd] of rules) {
+      if (pattern.test(core)) {
+        const prefix = core.replace(pattern, '').trim();
+        if (cmd === 'ስራ' && /(ስፖርት|ጂም|ልምምድ)/.test(prefix)) {
+          return `ማሳሰቢያ፡ ${prefix} ለመስራት ሰዓቱ ስለደረሰ በግዜ ሂድ።`;
+        }
+        const phrase = `${prefix} ${cmd}`.trim();
+        return `ማሳሰቢያ፡ ሰዓቱ ስለደረሰ አሁን ሂድ ${phrase}።`;
+      }
+    }
+
+    // 3) Run / Go / Have-to phrases
+    if (/\s*(?:እሮጣለ[ሁው]|ልሮጥ|መሮጥ|ለመሮጥ)$/.test(core)) {
+      const prefix = core.replace(/\s*(?:እሮጣለ[ሁው]|ልሮጥ|መሮጥ|ለመሮጥ)$/, '').trim();
+      return `ማሳሰቢያ፡ ${`${prefix} ለመሮጥ`.trim()} ሰዓቱ ስለደረሰ በግዜ ሂድ።`;
+    }
+    if (/\s*(?:እሄዳለ[ሁው]|ልሂድ|መሄድ|ለመሄድ)$/.test(core)) {
+      const prefix = core.replace(/\s*(?:እሄዳለ[ሁው]|ልሂድ|መሄድ|ለመሄድ)$/, '').trim();
+      const target =
+        prefix && !prefix.startsWith('ወደ') ? `ወደ ${prefix} ለመሄድ` : `${prefix} ለመሄድ`.trim();
+      return `ማሳሰቢያ፡ ${target} ሰዓቱ ስለደረሰ በግዜ ሂድ።`;
+    }
+    if (/\s*አለብኝ$/.test(core)) {
+      const prefix = core.replace(/\s*አለብኝ$/, '').trim();
+      if (prefix) return `ማሳሰቢያ፡ ${prefix} ሰዓቱ ስለደረሰ በግዜ ሂድ።`;
+    }
+
+    // 4) Short meal nouns
+    if (/^(?:ምሳ|ቁርስ|እራት|ምግብ)(?:\s+በግዜ)?$/.test(core)) {
+      return `ማሳሰቢያ፡ ሰዓቱ ስለደረሰ አሁን ሂድ ${core} ብላ።`;
+    }
+
+    // 5) General natural Amharic reminder
+    return `ማሳሰቢያ፡ ${core} ሰዓቱ ስለደረሰ በግዜ ሂድ።`;
+  }
+
+  const coreEn = cleanTitle.replace(/[.!?]+$/, '');
+  const stripped = coreEn
+    .replace(
+      /^(?:i\s+will|i'll|i\s+am\s+going\s+to|i'm\s+going\s+to|i\s+need\s+to|i\s+have\s+to|i\s+want\s+to|go\s+to)\s+/i,
+      ''
+    )
+    .trim();
+  const actionEn = stripped || coreEn;
+  const startsWithVerb =
+    /^(?:play|eat|drink|read|study|work|sleep|pray|run|go|take|write|call|buy|clean|learn|meet|practice|exercise|cook|walk|attend)\b/i.test(
+      actionEn
+    );
+  return startsWithVerb
+    ? `Reminder: It's time to ${actionEn} — go on time!`
+    : `Reminder: It's time for ${actionEn} — go on time!`;
 }

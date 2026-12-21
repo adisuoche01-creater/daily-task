@@ -38,7 +38,11 @@ import {
 } from './server/db.ts';
 import { sendEmailNotification } from './server/services/emailService.ts';
 import { alertBus, dispatchTaskAlerts, startScheduler } from './server/services/scheduler.ts';
-import { findTelegramChatIds, sendTelegramMessage } from './server/services/telegramService.ts';
+import {
+  findTelegramChatIds,
+  formatTelegramTaskCard,
+  sendTelegramMessage,
+} from './server/services/telegramService.ts';
 import { synthesizeNeuralSpeech } from './server/services/ttsService.ts';
 import type { AuthUser, LiveAlertEvent } from './server/types.ts';
 
@@ -651,19 +655,39 @@ async function bootstrap() {
         ? parsed.data.chatId.trim()
         : raw.telegramChatId;
 
-    const testText =
+    const now = new Date();
+    const dueDate = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    const dueTime = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+    const sampleMsg =
       raw.language === 'am'
-        ? 'አውቶማቲክ ተደጋጋሚ የዕለት ተግባር ማሳሰቢያ ሲስተም፡ የቴሌግራም ማሳወቂያዎ በትክክል እየሠራ ነው።'
-        : 'Automated Repeated Daily Task Reminder System: Your Telegram reminders are ready.';
+        ? 'ማሳሰቢያ፡ ሰዓቱ ስለደረሰ አሁን ሂድ ኳስ ለመጫወት።'
+        : "Reminder: It's time now — go now for Football!";
+    const cardHtml = formatTelegramTaskCard(
+      {
+        title: raw.language === 'am' ? 'ኳስ' : 'Football',
+        dueDate,
+        dueTime,
+        recurrence: 'daily',
+        description:
+          raw.language === 'am'
+            ? 'የቴሌግራም ማሳወቂያዎ በትክክል እየሠራ ነው።'
+            : 'Your Telegram reminders are ready.',
+      },
+      sampleMsg,
+      raw.language
+    );
 
-    const outcome = await sendTelegramMessage(token, chatId, testText);
+    const outcome = await sendTelegramMessage(token, chatId, cardHtml, {
+      lang: raw.language,
+      parseMode: 'HTML',
+    });
     addNotificationLog(
       {
         taskId: null,
         taskTitle: raw.language === 'am' ? 'የቴሌግራም ፍተሻ' : 'Telegram Test',
         channel: 'telegram',
         status: outcome.ok ? 'sent' : 'failed',
-        message: testText,
+        message: sampleMsg,
         errorDetail: outcome.error ?? null,
       },
       userId
@@ -683,7 +707,7 @@ async function bootstrap() {
         ? parsed.data.botToken.trim()
         : raw.telegramBotToken;
 
-    const outcome = await findTelegramChatIds(token);
+    const outcome = await findTelegramChatIds(token, raw.language);
     res.status(outcome.ok ? 200 : 400).json(outcome);
   });
 
@@ -750,7 +774,12 @@ async function bootstrap() {
         ? 'አውቶማቲክ ተደጋጋሚ የዕለት ተግባር ማሳሰቢያ ሲስተም፡ የኢሜይል ማሳወቂያዎ በትክክል እየሠራ ነው።'
         : 'Automated Repeated Daily Task Reminder System: Your email reminders are ready.';
 
-    const outcome = await sendEmailNotification({ host, port, secure, user, pass, from, to }, subject, body);
+    const outcome = await sendEmailNotification(
+      { host, port, secure, user, pass, from, to },
+      subject,
+      body,
+      raw.language
+    );
     addNotificationLog(
       {
         taskId: null,
@@ -762,7 +791,9 @@ async function bootstrap() {
       },
       userId
     );
-    res.status(outcome.ok ? 200 : 400).json(outcome);
+    res
+      .status(outcome.ok ? 200 : 400)
+      .json(outcome.ok ? outcome : { ...outcome, error: outcome.message, detail: outcome.error });
   });
 
   // Backup export & import (strictly scoped to signed-in user)

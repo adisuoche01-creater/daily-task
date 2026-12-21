@@ -895,6 +895,14 @@ export function updateSettings(
     next.smtpPass = '';
   }
 
+  const isGmailAccount =
+    next.smtpHost.toLowerCase().includes('gmail.com') ||
+    next.smtpHost.toLowerCase().includes('googlemail.com') ||
+    /@(gmail|googlemail)\.com$/i.test(next.smtpUser);
+  if (isGmailAccount && next.smtpPass) {
+    next.smtpPass = next.smtpPass.replace(/\s+/g, '');
+  }
+
   for (const [key, value] of Object.entries(next)) {
     runWrite(
       'INSERT INTO user_settings (user_id, key, value) VALUES (?, ?, ?) ON CONFLICT(user_id, key) DO UPDATE SET value = excluded.value',

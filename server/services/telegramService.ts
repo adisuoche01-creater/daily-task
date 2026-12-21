@@ -11,18 +11,86 @@ function redactToken(text: string, token: string): string {
   return text.split(token).join('[REDACTED]');
 }
 
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function explainTelegramError(
+  status: number,
+  description: string,
+  lang: 'en' | 'am'
+): string {
+  const low = description.toLowerCase();
+  if (status === 401 || low.includes('unauthorized')) {
+    return lang === 'am'
+      ? 'Bot Token ትክክል አይደለም ወይም ተሰርዟል። @BotFather ላይ ትክክለኛውን Token ኮፒ አድርገው ያስገቡ።'
+      : 'Invalid or revoked Bot Token (401). Copy the exact token from @BotFather into Settings.';
+  }
+  if (low.includes('chat not found')) {
+    return lang === 'am'
+      ? "Chat ID አልተገኘም (chat not found)። መጀመሪያ Telegram ላይ ቦትዎን ከፍተው 'Start' (/start) ይጫኑና እንደገና ይሞክሩ።"
+      : 'Chat not found (400). Open your bot in Telegram, press Start (/start), and check your Chat ID.';
+  }
+  if (status === 403 || low.includes('blocked')) {
+    return lang === 'am'
+      ? 'ቦቱ በእርስዎ Telegram ተዘግቷል። Unblock አድርገው /start ይላኩ።'
+      : 'Bot was blocked by the user (403). Unblock your bot in Telegram and send /start.';
+  }
+  return description || `Telegram HTTP ${status}`;
+}
+
+export function formatTelegramTaskCard(
+  task: { title: string; dueDate: string; dueTime: string; recurrence: string; description?: string },
+  message: string,
+  lang: 'en' | 'am' = 'en'
+): string {
+  const brand =
+    lang === 'am'
+      ? 'አውቶማቲክ ተደጋጋሚ የዕለት ተግባር ማሳሰቢያ ሲስተም'
+      : 'Automated Repeated Daily Task Reminder System';
+  const recLabels: Record<'en' | 'am', Record<string, string>> = {
+    en: { daily: 'Daily', weekdays: 'Weekdays', weekly: 'Weekly', monthly: 'Monthly', none: 'Once' },
+    am: { daily: 'በየቀኑ', weekdays: 'የስራ ቀናት', weekly: 'በየሳምንቱ', monthly: 'በየወሩ', none: 'አንድ ጊዜ' },
+  };
+  const recText = recLabels[lang][task.recurrence] ?? task.recurrence;
+  const lines = [
+    `<b>${escapeHtml(brand)}</b>`,
+    '',
+    `<b>${escapeHtml(message)}</b>`,
+    '',
+    `<b>${lang === 'am' ? 'ተግባር' : 'Task'}:</b> ${escapeHtml(task.title)}`,
+    `<b>${lang === 'am' ? 'ሰዓት' : 'Schedule'}:</b> ${escapeHtml(`${task.dueDate} · ${task.dueTime}`)}`,
+    `<b>${lang === 'am' ? 'ድግግሞሽ' : 'Repeat'}:</b> ${escapeHtml(recText)}`,
+  ];
+  if (task.description?.trim()) {
+    lines.push(
+      `<b>${lang === 'am' ? 'ዝርዝር' : 'Notes'}:</b> ${escapeHtml(task.description.trim())}`
+    );
+  }
+  return lines.join('\n');
+}
+
 export async function sendTelegramMessage(
   botToken: string,
   chatId: string,
-  text: string
+  text: string,
+  options: { lang?: 'en' | 'am'; parseMode?: 'HTML' } = {}
 ): Promise<TelegramSendResult> {
+  const lang = options.lang ?? 'en';
   const token = botToken.trim();
   const targetChatId = chatId.trim();
 
   if (!token || !targetChatId) {
     return {
       ok: false,
-      message: 'Telegram Bot Token or Chat ID is not configured.',
+      message:
+        lang === 'am'
+          ? 'Telegram Bot Token ወይም Chat ID አልተሞላም።'
+          : 'Telegram Bot Token or Chat ID is not configured.',
       error: 'MISSING_CREDENTIALS',
     };
   }
@@ -30,7 +98,10 @@ export async function sendTelegramMessage(
   if (!BOT_TOKEN_PATTERN.test(token)) {
     return {
       ok: false,
-      message: 'Telegram Bot Token format is invalid.',
+      message:
+        lang === 'am'
+          ? 'የ Telegram Bot Token ቅርጽ ትክክል አይደለም። ከ @BotFather በቀጥታ ኮፒ ያድርጉ።'
+          : 'Telegram Bot Token format is invalid.',
       error: 'INVALID_TOKEN_FORMAT',
     };
   }
@@ -38,60 +109,85 @@ export async function sendTelegramMessage(
   if (!/^-?\d{4,20}$|^@[A-Za-z0-9_]{5,64}$/.test(targetChatId)) {
     return {
       ok: false,
-      message: 'Telegram Chat ID must be a numeric ID or @username.',
+      message:
+        lang === 'am'
+          ? 'Telegram Chat ID ቁጥር ወይም @username መሆን አለበት።'
+          : 'Telegram Chat ID must be a numeric ID or @username.',
       error: 'INVALID_CHAT_ID',
     };
   }
 
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 10_000);
-
-  try {
-    const endpoint = `https://api.telegram.org/bot${encodeURIComponent(token)}/sendMessage`;
-    const response = await fetch(endpoint, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        chat_id: targetChatId,
-        text: text.slice(0, 4000),
-      }),
-      signal: controller.signal,
-    });
-
-    const data = (await response.json().catch(() => null)) as
-      | { ok?: boolean; description?: string }
-      | null;
-
-    if (!response.ok || !data?.ok) {
-      const description = redactToken(
-        data?.description || `Telegram API returned HTTP ${response.status}`,
-        token
-      );
-      return {
-        ok: false,
-        message: 'Failed to deliver Telegram message.',
-        error: description,
-      };
-    }
-
-    return {
-      ok: true,
-      message: 'Telegram message delivered.',
-    };
-  } catch (err) {
-    const rawMsg = err instanceof Error ? err.message : 'Network error';
-    const message =
-      err instanceof Error && err.name === 'AbortError'
-        ? 'Telegram request timed out after 10 seconds.'
-        : redactToken(rawMsg, token);
-    return {
-      ok: false,
-      message: 'Failed to reach Telegram API.',
-      error: message,
-    };
-  } finally {
-    clearTimeout(timeout);
+  const endpoint = `https://api.telegram.org/bot${encodeURIComponent(token)}/sendMessage`;
+  const payload: Record<string, unknown> = {
+    chat_id: targetChatId,
+    text: text.slice(0, 4000),
+    disable_web_page_preview: true,
+  };
+  if (options.parseMode) {
+    payload.parse_mode = options.parseMode;
   }
+
+  let lastErr = '';
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 12_000);
+    try {
+      const response = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+        signal: controller.signal,
+      });
+
+      const data = (await response.json().catch(() => null)) as
+        | { ok?: boolean; description?: string }
+        | null;
+
+      if (!response.ok || !data?.ok) {
+        const rawDesc = redactToken(
+          data?.description || `Telegram API returned HTTP ${response.status}`,
+          token
+        );
+        const explained = explainTelegramError(response.status, rawDesc, lang);
+        return {
+          ok: false,
+          message: explained,
+          error: rawDesc,
+        };
+      }
+
+      return {
+        ok: true,
+        message:
+          lang === 'am'
+            ? `መልእክት ወደ Telegram (${targetChatId}) በተሳካ ሁኔታ ተልኳል።`
+            : `Telegram message delivered to ${targetChatId}.`,
+      };
+    } catch (err) {
+      const rawMsg = err instanceof Error ? err.message : 'Network error';
+      lastErr =
+        err instanceof Error && err.name === 'AbortError'
+          ? lang === 'am'
+            ? 'Telegram ምላሽ አልሰጠም (ጊዜው አልፏል)።'
+            : 'Telegram request timed out after 12 seconds.'
+          : redactToken(rawMsg, token);
+      if (attempt === 0) {
+        await new Promise((r) => setTimeout(r, 700));
+        continue;
+      }
+    } finally {
+      clearTimeout(timeout);
+    }
+  }
+
+  return {
+    ok: false,
+    message:
+      lang === 'am'
+        ? `Telegram ጋር መገናኘት አልተቻለም (${lastErr})። ኢንተርኔትዎን ያረጋግጡ።`
+        : `Failed to reach Telegram API (${lastErr}).`,
+    error: lastErr,
+  };
 }
 
 export interface DiscoveredChat {
@@ -100,7 +196,10 @@ export interface DiscoveredChat {
   sample: string;
 }
 
-export async function findTelegramChatIds(botToken: string): Promise<{
+export async function findTelegramChatIds(
+  botToken: string,
+  lang: 'en' | 'am' = 'en'
+): Promise<{
   ok: boolean;
   chats: DiscoveredChat[];
   message: string;
@@ -110,12 +209,15 @@ export async function findTelegramChatIds(botToken: string): Promise<{
     return {
       ok: false,
       chats: [],
-      message: 'Invalid Telegram Bot Token format. Copy the token directly from @BotFather.',
+      message:
+        lang === 'am'
+          ? 'የ Telegram Bot Token ቅርጽ ትክክል አይደለም። ከ @BotFather በቀጥታ ኮፒ ያድርጉ።'
+          : 'Invalid Telegram Bot Token format. Copy the token directly from @BotFather.',
     };
   }
 
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 10_000);
+  const timeout = setTimeout(() => controller.abort(), 12_000);
 
   try {
     const endpoint = `https://api.telegram.org/bot${encodeURIComponent(token)}/getUpdates?limit=25`;
@@ -138,13 +240,14 @@ export async function findTelegramChatIds(botToken: string): Promise<{
     } | null;
 
     if (!response.ok || !data?.ok) {
+      const rawDesc = redactToken(
+        data?.description || `Telegram API returned HTTP ${response.status}`,
+        token
+      );
       return {
         ok: false,
         chats: [],
-        message: redactToken(
-          data?.description || `Telegram API returned HTTP ${response.status}`,
-          token
-        ),
+        message: explainTelegramError(response.status, rawDesc, lang),
       };
     }
 
@@ -172,24 +275,28 @@ export async function findTelegramChatIds(botToken: string): Promise<{
         ok: false,
         chats: [],
         message:
-          'No messages found yet. Open Telegram, send "Hi" to your bot, then click Find Chat ID again.',
+          lang === 'am'
+            ? "ምንም መልእክት አልተገኘም። መጀመሪያ Telegram ላይ ለቦትዎ 'Hi' ወይም /start ይላኩና እንደገና ይሞክሩ።"
+            : 'No messages found yet. Open Telegram, send "Hi" to your bot, then click Find Chat ID again.',
       };
     }
 
     return {
       ok: true,
       chats,
-      message: `Found ${chats.length} chat(s).`,
+      message: lang === 'am' ? `${chats.length} Chat ID ተገኝቷል።` : `Found ${chats.length} chat(s).`,
     };
   } catch (err) {
     const rawMsg = err instanceof Error ? err.message : 'Network error';
     return {
       ok: false,
       chats: [],
-      message: redactToken(rawMsg, token),
+      message:
+        lang === 'am'
+          ? `Telegram ጋር መገናኘት አልተቻለም (${redactToken(rawMsg, token)})።`
+          : redactToken(rawMsg, token),
     };
   } finally {
     clearTimeout(timeout);
   }
 }
-

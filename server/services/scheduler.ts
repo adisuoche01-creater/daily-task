@@ -10,7 +10,7 @@ import {
 } from '../db.ts';
 import type { LiveAlertEvent, TaskRecord } from '../types.ts';
 import { sendEmailNotification } from './emailService.ts';
-import { sendTelegramMessage } from './telegramService.ts';
+import { formatTelegramTaskCard, sendTelegramMessage } from './telegramService.ts';
 
 export const alertBus = new EventEmitter();
 alertBus.setMaxListeners(100);
@@ -44,12 +44,90 @@ function isWithinQuietHours(enabled: boolean, start: string, end: string, now: D
 }
 
 export function formatAlertMessage(task: TaskRecord, lang: 'en' | 'am'): string {
-  if (lang === 'am') {
-    return `ማሳሰቢያ፡ "${task.title}" (${task.dueDate} ${task.dueTime}) — ${task.category} · ${
-      task.priority === 'high' ? 'ከፍተኛ' : task.priority === 'medium' ? 'መካከለኛ' : 'ዝቅተኛ'
-    }`;
+  const cleanTitle = task.title.trim().replace(/\s+/g, ' ');
+  if (!cleanTitle) {
+    return lang === 'am'
+      ? 'ማሳሰቢያ፡ የተመደበው ሰዓት ደርሷል።'
+      : 'Reminder: It is time for your scheduled task.';
   }
-  return `Reminder: "${task.title}" is scheduled for ${task.dueDate} at ${task.dueTime} (${task.category} · ${task.priority} priority).`;
+  if (lang === 'am') {
+    if (
+      cleanTitle.includes('ሰዓቱ ስለደረሰ') ||
+      cleanTitle.includes('አሁን ሂድ') ||
+      cleanTitle.includes('በግዜ ሂድ')
+    ) {
+      return /[።!.]$/.test(cleanTitle) ? cleanTitle : `${cleanTitle}።`;
+    }
+    const core = cleanTitle.replace(/[።.!?,;:]+$/, '');
+    if (/እጫወታለ|ልጫወት|መጫወት|ኳስ/.test(core)) {
+      const subject = core.replace(/\s*(?:እጫወታለ[ሁው]|ልጫወት|መጫወት|ለመጫወት)$/, '').trim() || 'ጨዋታ';
+      return `ማሳሰቢያ፡ ${subject} ለመጫወት ሰዓቱ ስለደረሰ በግዜ ሂድ።`;
+    }
+    const rules: Array<[RegExp, string]> = [
+      [/\s*(?:እበላለ[ሁው]|ልብላ|መብላት|ለመብላት)$/, 'ብላ'],
+      [/\s*(?:እጠጣለ[ሁው]|ልጠጣ|መጠጣት|ለመጠጣት)$/, 'ጠጣ'],
+      [/\s*(?:አነባለ[ሁው]|ላንብብ|ማንበብ|ለማንበብ)$/, 'አንብብ'],
+      [/\s*(?:አጠናለ[ሁው]|ላጥና|ማጥናት|ለማጥናት)$/, 'አጥና'],
+      [/\s*(?:እተኛለ[ሁው]|ልተኛ|መተኛት|ለመተኛት)$/, 'ተኛ'],
+      [/\s*(?:እነሳለ[ሁው]|ልነሳ|መነሳት|ለመነሳት)$/, 'ተነስ'],
+      [/\s*(?:እጸልያለ[ሁው]|ልጸልይ|መጸለይ|ለመጸለይ)$/, 'ጸልይ'],
+      [/\s*(?:እሰግዳለ[ሁው]|ልስገድ|መስገድ|ለመስገድ)$/, 'ስገድ'],
+      [/\s*(?:እወስዳለ[ሁው]|ልውሰድ|መውሰድ|ለመውሰድ)$/, 'ውሰድ'],
+      [/\s*(?:እታጠባለ[ሁው]|ልታጠብ|መታጠብ|ለመታጠብ)$/, 'ታጠብ'],
+      [/\s*(?:እጽፋለ[ሁው]|ልጻፍ|መጻፍ|ለመጻፍ)$/, 'ጻፍ'],
+      [/\s*(?:እመለሳለ[ሁው]|ልመለስ|መመለስ|ለመመለስ)$/, 'ተመለስ'],
+      [/\s*(?:እገዛለ[ሁው]|ልግዛ|መግዛት|ለመግዛት)$/, 'ግዛ'],
+      [/\s*(?:እደውላለ[ሁው]|ልደውል|መደወል|ለመደወል)$/, 'ደውል'],
+      [/\s*(?:አዘጋጃለ[ሁው]|ላዘጋጅ|ማዘጋጀት|ለማዘጋጀት)$/, 'አዘጋጅ'],
+      [/\s*(?:አጸዳለ[ሁው]|ላጽዳ|ማጽዳት|ለማጽዳት)$/, 'አጽዳ'],
+      [/\s*(?:እማራለ[ሁው]|ልማር|መማር|ለመማር)$/, 'ተማር'],
+      [/\s*(?:እገናኛለ[ሁው]|ልገናኝ|መገናኘት|ለመገናኘት)$/, 'ተገናኝ'],
+      [/\s*(?:እለማመዳለ[ሁው]|ልለማመድ|መለማመድ|ለመለማመድ)$/, 'ተለማመድ'],
+      [/\s*(?:እሰራለ[ሁው]|ልስራ|መስራት|ለመስራት)$/, 'ስራ'],
+    ];
+    for (const [pattern, cmd] of rules) {
+      if (pattern.test(core)) {
+        const prefix = core.replace(pattern, '').trim();
+        if (cmd === 'ስራ' && /(ስፖርት|ጂም|ልምምድ)/.test(prefix)) {
+          return `ማሳሰቢያ፡ ${prefix} ለመስራት ሰዓቱ ስለደረሰ በግዜ ሂድ።`;
+        }
+        return `ማሳሰቢያ፡ ሰዓቱ ስለደረሰ አሁን ሂድ ${`${prefix} ${cmd}`.trim()}።`;
+      }
+    }
+    if (/\s*(?:እሮጣለ[ሁው]|ልሮጥ|መሮጥ|ለመሮጥ)$/.test(core)) {
+      const prefix = core.replace(/\s*(?:እሮጣለ[ሁው]|ልሮጥ|መሮጥ|ለመሮጥ)$/, '').trim();
+      return `ማሳሰቢያ፡ ${`${prefix} ለመሮጥ`.trim()} ሰዓቱ ስለደረሰ በግዜ ሂድ።`;
+    }
+    if (/\s*(?:እሄዳለ[ሁው]|ልሂድ|መሄድ|ለመሄድ)$/.test(core)) {
+      const prefix = core.replace(/\s*(?:እሄዳለ[ሁው]|ልሂድ|መሄድ|ለመሄድ)$/, '').trim();
+      const target =
+        prefix && !prefix.startsWith('ወደ') ? `ወደ ${prefix} ለመሄድ` : `${prefix} ለመሄድ`.trim();
+      return `ማሳሰቢያ፡ ${target} ሰዓቱ ስለደረሰ በግዜ ሂድ።`;
+    }
+    if (/\s*አለብኝ$/.test(core)) {
+      const prefix = core.replace(/\s*አለብኝ$/, '').trim();
+      if (prefix) return `ማሳሰቢያ፡ ${prefix} ሰዓቱ ስለደረሰ በግዜ ሂድ።`;
+    }
+    if (/^(?:ምሳ|ቁርስ|እራት|ምግብ)(?:\s+በግዜ)?$/.test(core)) {
+      return `ማሳሰቢያ፡ ሰዓቱ ስለደረሰ አሁን ሂድ ${core} ብላ።`;
+    }
+    return `ማሳሰቢያ፡ ${core} ሰዓቱ ስለደረሰ በግዜ ሂድ።`;
+  }
+  const coreEn = cleanTitle.replace(/[.!?]+$/, '');
+  const stripped = coreEn
+    .replace(
+      /^(?:i\s+will|i'll|i\s+am\s+going\s+to|i'm\s+going\s+to|i\s+need\s+to|i\s+have\s+to|i\s+want\s+to|go\s+to)\s+/i,
+      ''
+    )
+    .trim();
+  const actionEn = stripped || coreEn;
+  const startsWithVerb =
+    /^(?:play|eat|drink|read|study|work|sleep|pray|run|go|take|write|call|buy|clean|learn|meet|practice|exercise|cook|walk|attend)\b/i.test(
+      actionEn
+    );
+  return startsWithVerb
+    ? `Reminder: It's time to ${actionEn} — go on time!`
+    : `Reminder: It's time for ${actionEn} — go on time!`;
 }
 
 export async function dispatchTaskAlerts(
@@ -129,15 +207,12 @@ export async function dispatchTaskAlerts(
       );
       results.telegram = { ok: false, detail: 'Telegram is turned off in Settings.' };
     } else {
-      const header =
-        settings.language === 'am'
-          ? 'አውቶማቲክ ተደጋጋሚ የዕለት ተግባር ማሳሰቢያ ሲስተም'
-          : 'Automated Repeated Daily Task Reminder System';
-      const tgText = `${header}\n${message}${task.description ? `\n\n${task.description}` : ''}`;
+      const tgCardHtml = formatTelegramTaskCard(task, message, settings.language);
       const res = await sendTelegramMessage(
         settings.telegramBotToken,
         settings.telegramChatId,
-        tgText
+        tgCardHtml,
+        { lang: settings.language, parseMode: 'HTML' }
       );
       addNotificationLog(
         {
@@ -189,7 +264,8 @@ export async function dispatchTaskAlerts(
           to: settings.emailRecipient || settings.smtpUser,
         },
         subject,
-        emailBody
+        emailBody,
+        settings.language
       );
       addNotificationLog(
         {

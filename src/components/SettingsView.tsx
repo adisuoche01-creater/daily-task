@@ -189,7 +189,24 @@ export function SettingsView({
         botToken: telegramBotToken.trim() || undefined,
         chatId: telegramChatId.trim() || undefined,
       });
-      setTgFeedback({ ok: res.ok, text: res.message });
+      if (res.ok) {
+        setTelegramEnabled(true);
+        await onSave({
+          telegramEnabled: true,
+          telegramChatId: telegramChatId.trim() || settings.telegramChatId,
+          ...(telegramBotToken.trim() ? { telegramBotToken: telegramBotToken.trim() } : {}),
+        });
+        setTelegramBotToken('');
+        setTgFeedback({
+          ok: true,
+          text:
+            lang === 'am'
+              ? `${res.message} — ቴሌግራም በራስ-ሰር በርቶ ተቀምጧል!`
+              : `${res.message} — Telegram enabled and saved automatically!`,
+        });
+      } else {
+        setTgFeedback({ ok: false, text: res.message });
+      }
       await onRefreshAll();
     } catch (err) {
       setTgFeedback({
@@ -609,6 +626,35 @@ export function SettingsView({
             <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
               {t(lang, 'emailHelp')}
             </p>
+            <div className="mt-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-200">
+              {lang === 'am' ? (
+                <>
+                  <strong>Gmail፡</strong> መደበኛ የይለፍ ቃል አይሰራም። <strong>2-Step Verification</strong> ያብሩ፣ ከዚያ{' '}
+                  <a
+                    href="https://myaccount.google.com/apppasswords"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="font-semibold underline"
+                  >
+                    myaccount.google.com/apppasswords
+                  </a>{' '}
+                  ላይ 16-ፊደል <strong>App Password</strong> ፈጥረው እዚህ ያስገቡ (ክፍተት በራሱ ይወገዳል)።
+                </>
+              ) : (
+                <>
+                  <strong>Gmail:</strong> Do not use your normal Gmail password. Turn on <strong>2-Step Verification</strong>, generate a 16-character <strong>App Password</strong> at{' '}
+                  <a
+                    href="https://myaccount.google.com/apppasswords"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="font-semibold underline"
+                  >
+                    myaccount.google.com/apppasswords
+                  </a>
+                  , and paste it below (spaces are stripped automatically).
+                </>
+              )}
+            </div>
             <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
                 <label className="mb-1.5 block text-xs font-medium text-slate-700 dark:text-slate-300">
@@ -691,7 +737,7 @@ export function SettingsView({
               type="text"
               value={telegramChatId}
               onChange={(e) => setTelegramChatId(e.target.value)}
-              placeholder="e.g. 987654321"
+              placeholder={lang === 'am' ? 'ለምሳሌ 987654321' : 'e.g. 987654321'}
               className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 font-mono text-sm text-slate-900 placeholder:text-slate-400 focus:border-teal-600 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
             />
           </div>

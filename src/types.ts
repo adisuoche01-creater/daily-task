@@ -6,7 +6,13 @@ export type NotificationDeliveryStatus = 'sent' | 'queued' | 'failed' | 'skipped
 export type LanguageCode = 'en' | 'am';
 export type ThemeMode = 'light' | 'dark';
 export type ChimeType = 'bell' | 'chime' | 'pulse' | 'none';
-export type AppView = 'dashboard' | 'tasks' | 'calendar' | 'notepad' | 'alerts' | 'settings';
+export type AppView =
+  | 'dashboard'
+  | 'tasks'
+  | 'calendar'
+  | 'notepad'
+  | 'alerts'
+  | 'settings';
 
 export interface AuthUser {
   id: number;

@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { BellRing, Eye, EyeOff, Lock, Mail, Moon, Sun, User } from 'lucide-react';
+import { BellRing, Code2, Eye, EyeOff, Lock, Mail, Moon, Sun, User, X } from 'lucide-react';
 import { t } from '../i18n';
 import { api } from '../services/api';
 import type { AuthUser, LanguageCode, ThemeMode } from '../types';
@@ -27,6 +27,7 @@ export function AuthScreen({
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [showDeveloper, setShowDeveloper] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -86,53 +87,55 @@ export function AuthScreen({
   };
 
   return (
-    <div className="flex min-h-screen flex-col bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
+    <div className="flex min-h-screen w-full flex-col overflow-x-hidden bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
       {/* Top Bar */}
-      <header className="flex h-16 items-center justify-between border-b border-slate-200 bg-white/90 px-4 backdrop-blur sm:px-8 dark:border-slate-800 dark:bg-slate-900/90">
-        <div className="flex items-center gap-2.5">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-teal-700 text-white dark:bg-teal-600">
+      <header className="flex min-h-16 w-full items-center justify-between gap-2 border-b border-slate-200 bg-white/90 px-3 py-2 backdrop-blur sm:gap-4 sm:px-8 dark:border-slate-800 dark:bg-slate-900/90">
+        <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-2.5">
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-teal-700 text-white sm:h-9 sm:w-9 dark:bg-teal-600">
             <BellRing className="h-4 w-4" />
           </div>
-          <span className="truncate text-sm font-bold tracking-tight sm:text-base">
+          <span className="truncate text-xs font-bold leading-snug tracking-tight sm:text-base">
             {t(lang, 'brand')}
           </span>
         </div>
 
-        <div className="flex shrink-0 items-center gap-2">
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
           <div
             role="group"
-            aria-label="Language"
+            aria-label={lang === 'am' ? 'ቋንቋ' : 'Language'}
             className="inline-flex items-center rounded-lg border border-slate-200 bg-slate-100 p-0.5 dark:border-slate-700 dark:bg-slate-800"
           >
             <button
               type="button"
               onClick={() => onChangeLang('en')}
               aria-pressed={lang === 'en'}
-              className={`whitespace-nowrap rounded-md px-2.5 py-1 text-xs font-semibold transition-colors ${
+              className={`whitespace-nowrap rounded-md px-2 py-1 text-xs font-semibold transition-colors sm:px-2.5 ${
                 lang === 'en'
                   ? 'bg-white text-teal-800 shadow-sm dark:bg-slate-900 dark:text-teal-300'
                   : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100'
               }`}
             >
-              English
+              <span className="sm:hidden">EN</span>
+              <span className="hidden sm:inline">English</span>
             </button>
             <button
               type="button"
               onClick={() => onChangeLang('am')}
               aria-pressed={lang === 'am'}
-              className={`whitespace-nowrap rounded-md px-2.5 py-1 text-xs font-semibold transition-colors ${
+              className={`whitespace-nowrap rounded-md px-2 py-1 text-xs font-semibold transition-colors sm:px-2.5 ${
                 lang === 'am'
                   ? 'bg-white text-teal-800 shadow-sm dark:bg-slate-900 dark:text-teal-300'
                   : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100'
               }`}
             >
-              አማርኛ
+              <span className="sm:hidden">አማ</span>
+              <span className="hidden sm:inline">አማርኛ</span>
             </button>
           </div>
           <button
             type="button"
             onClick={onToggleTheme}
-            className="rounded-lg border border-slate-200 bg-white p-1.5 text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
+            className="shrink-0 rounded-lg border border-slate-200 bg-white p-1.5 text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
             aria-label={t(lang, 'themeToggleLabel')}
           >
             {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
@@ -141,8 +144,8 @@ export function AuthScreen({
       </header>
 
       {/* Main Centered Auth Card */}
-      <main className="flex flex-1 items-center justify-center px-4 py-10">
-        <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8 dark:border-slate-800 dark:bg-slate-900">
+      <main className="flex w-full flex-1 items-center justify-center px-4 py-6 sm:px-6 sm:py-10">
+        <div className="mx-auto w-full max-w-md rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-8 dark:border-slate-800 dark:bg-slate-900">
           <div className="text-center">
             <h1 className="text-xl font-bold tracking-tight text-slate-900 dark:text-slate-50">
               {mode === 'login' ? t(lang, 'authSignInTitle') : t(lang, 'authSignUpTitle')}
@@ -306,8 +309,55 @@ export function AuthScreen({
               {mode === 'login' ? t(lang, 'authTabSignUp') : t(lang, 'authTabSignIn')}
             </button>
           </p>
+
+          <div className="mt-4 border-t border-slate-100 pt-3.5 text-center dark:border-slate-800">
+            <button
+              type="button"
+              onClick={() => setShowDeveloper(true)}
+              className="text-xs font-semibold text-slate-600 transition-colors hover:text-teal-700 hover:underline dark:text-slate-300 dark:hover:text-teal-300"
+            >
+              {t(lang, 'navDevelopedBy')}
+            </button>
+          </div>
         </div>
       </main>
+
+      {showDeveloper && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4 backdrop-blur-xs"
+          role="dialog"
+          aria-modal="true"
+          aria-label={t(lang, 'navDevelopedBy')}
+          onClick={() => setShowDeveloper(false)}
+        >
+          <div
+            className="relative w-full max-w-md rounded-2xl border border-slate-200 bg-white px-6 py-10 text-center shadow-xl sm:px-8 sm:py-12 dark:border-slate-800 dark:bg-slate-900"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              onClick={() => setShowDeveloper(false)}
+              className="absolute right-4 top-4 rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200"
+              aria-label={t(lang, 'close')}
+            >
+              <X className="h-4 w-4" />
+            </button>
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-teal-50 text-teal-700 dark:bg-teal-950/60 dark:text-teal-300">
+              <Code2 className="h-6 w-6" />
+            </div>
+            <p className="mt-4 text-xs font-medium text-slate-500 dark:text-slate-400">
+              {t(lang, 'brand')}
+            </p>
+            <div className="mx-auto my-6 h-px w-40 bg-slate-200 dark:bg-slate-800" />
+            <p className="text-sm font-semibold tracking-wide text-slate-700 dark:text-slate-300">
+              {t(lang, 'developedByRole')}
+            </p>
+            <h2 className="mt-4 text-3xl font-bold tracking-tight text-teal-700 dark:text-teal-300">
+              {t(lang, 'developedByName')}
+            </h2>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

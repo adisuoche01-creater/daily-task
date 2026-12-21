@@ -120,6 +120,11 @@ export default function App() {
   const lang: LanguageCode = settings?.language ?? uiLang;
   const activeTheme: ThemeMode = settings?.theme ?? uiTheme;
 
+  useEffect(() => {
+    document.title = t(lang, 'brand');
+    document.documentElement.lang = lang;
+  }, [lang]);
+
   const showToast = useCallback((text: string, kind: 'ok' | 'err' | 'alert' = 'ok') => {
     setToast({ text, kind });
     window.setTimeout(() => {
@@ -417,13 +422,13 @@ export default function App() {
 
         const key = `${task.id}_${task.dueDate}_${task.dueTime}_${snoozeMs > 0 ? Math.floor(snoozeMs / 60_000) : 'orig'}`;
         if (offlineCache.hasFiredLocally(key)) continue;
-        offlineCache.markFiredLocally(key);
 
         // If online and server is reachable, let SSE handle server-backed tasks to avoid double-chime
         // EXCEPT when offline or unreachable — then fire immediately in browser!
         if (isOnline && serverReachable && task.id > 0) {
           continue;
         }
+        offlineCache.markFiredLocally(key);
 
         const msg = formatReminderSpeech(lang, task.title, task.dueTime);
         setActiveAlarm({
@@ -657,6 +662,16 @@ export default function App() {
       clearSmtpPass?: boolean;
     }
   ) => {
+    if (patch.language) {
+      setUiLang(patch.language);
+      try {
+        localStorage.setItem('adtrs_ui_lang', patch.language);
+      } catch {
+        // ignore storage errors
+      }
+      setSettings((prev) => (prev ? { ...prev, language: patch.language! } : prev));
+    }
+    const nextLang = patch.language ?? lang;
     try {
       if (!navigator.onLine) throw new Error('offline');
       const updated = await api.updateSettings(patch);
@@ -672,7 +687,7 @@ export default function App() {
         kind: 'updateSettings',
         payload: patch as Record<string, unknown>,
       });
-      showToast(t(lang, 'savedOffline'), 'alert');
+      showToast(t(nextLang, 'savedOffline'), 'alert');
       return merged;
     }
   };
@@ -832,7 +847,7 @@ export default function App() {
   }
 
   return (
-    <div className="flex min-h-screen bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
+    <div className="flex min-h-screen w-full overflow-x-hidden bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
       {/* Desktop Sidebar */}
       <aside className="hidden w-64 shrink-0 border-r border-slate-200 bg-white lg:sticky lg:top-0 lg:block lg:h-screen dark:border-slate-800 dark:bg-slate-900">
         {sidebarContent}
@@ -854,12 +869,12 @@ export default function App() {
       {/* Main Content */}
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Compact single-row top bar */}
-        <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-3 border-b border-slate-200 bg-white/95 px-4 backdrop-blur sm:px-8 lg:h-16 dark:border-slate-800 dark:bg-slate-900/95">
-          <div className="flex min-w-0 items-center gap-3">
+        <header className="sticky top-0 z-30 flex h-14 w-full items-center justify-between gap-2 border-b border-slate-200 bg-white/95 px-3 backdrop-blur sm:gap-3 sm:px-8 lg:h-16 dark:border-slate-800 dark:bg-slate-900/95">
+          <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-3">
             <button
               type="button"
               onClick={() => setMobileMenuOpen(true)}
-              className="rounded-lg p-2 text-slate-600 hover:bg-slate-100 lg:hidden dark:text-slate-300 dark:hover:bg-slate-800"
+              className="shrink-0 rounded-lg p-2 text-slate-600 hover:bg-slate-100 lg:hidden dark:text-slate-300 dark:hover:bg-slate-800"
               aria-label={t(lang, 'openMenu')}
             >
               <Menu className="h-5 w-5" />
@@ -869,10 +884,10 @@ export default function App() {
             </h1>
           </div>
 
-          <div className="flex shrink-0 items-center gap-2">
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
             <div
               role="group"
-              aria-label="Language"
+              aria-label={lang === 'am' ? 'ቋንቋ' : 'Language'}
               className="inline-flex items-center rounded-lg border border-slate-200 bg-slate-100 p-0.5 dark:border-slate-700 dark:bg-slate-800"
             >
               <button
@@ -929,7 +944,9 @@ export default function App() {
 
         {/* Main Viewport */}
         <main className="mx-auto w-full max-w-6xl flex-1 px-4 pb-20 pt-5 sm:px-8 sm:pt-7 lg:pb-8">
-          <p className="mb-5 text-sm text-slate-500 dark:text-slate-400">{pageSubtitle}</p>
+          {view !== 'dashboard' && (
+            <p className="mb-5 text-sm text-slate-500 dark:text-slate-400">{pageSubtitle}</p>
+          )}
 
           {/* Offline / Pending Sync Banner */}
           {(!isOnline || !serverReachable || pendingSync > 0) && (

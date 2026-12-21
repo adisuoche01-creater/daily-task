@@ -71,7 +71,8 @@ export function inferMailServer(email: string): { host: string; port: number; se
 export async function sendEmailNotification(
   config: EmailConfig,
   subject: string,
-  textBody: string
+  textBody: string,
+  lang: 'en' | 'am' = 'en'
 ): Promise<EmailSendResult> {
   const user = config.user.trim();
   const to = config.to.trim();
@@ -82,15 +83,28 @@ export async function sendEmailNotification(
   if (!to || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)) {
     return {
       ok: false,
-      message: 'Please enter a valid recipient email address.',
+      message:
+        lang === 'am'
+          ? 'እባክዎ ትክክለኛ የመቀበያ ኢሜይል አድራሻ ያስገቡ።'
+          : 'Please enter a valid recipient email address.',
       error: 'INVALID_RECIPIENT',
     };
   }
 
-  if (!host || !user || !config.pass) {
+  const isGmail =
+    host.toLowerCase().includes('gmail.com') ||
+    host.toLowerCase().includes('googlemail.com') ||
+    /@(gmail|googlemail)\.com$/i.test(user);
+  // Google displays 16-char App Passwords with spaces ("xxxx xxxx xxxx xxxx"); strip them for SMTP AUTH
+  const pass = isGmail ? config.pass.replace(/\s+/g, '') : config.pass.trim();
+
+  if (!host || !user || !pass) {
     return {
       ok: false,
-      message: 'Email sender credentials are not set up yet. Open Mail Server Setup in Settings.',
+      message:
+        lang === 'am'
+          ? 'የኢሜይል መላኪያ መረጃ አልተሞላም። እባክዎ የላኪ ኢሜይል እና 16-ፊደል Gmail App Password ያስገቡ።'
+          : 'Email sender credentials are not set up yet. Open Mail Sender Setup and enter your sender email and 16-character App Password.',
       error: 'MISSING_EMAIL_CONFIG',
     };
   }
@@ -98,22 +112,26 @@ export async function sendEmailNotification(
   if (isBlockedHost(host)) {
     return {
       ok: false,
-      message: 'Mail server must be a public email server hostname.',
+      message:
+        lang === 'am'
+          ? 'የኢሜይል ሰርቨር ትክክለኛ የሕዝብ ሰርቨር መሆን አለበት።'
+          : 'Mail server must be a public email server hostname.',
       error: 'BLOCKED_EMAIL_HOST',
     };
   }
 
   const rawPort = inferred ? inferred.port : config.port;
   const port = Number.isInteger(rawPort) && rawPort >= 1 && rawPort <= 65535 ? rawPort : 587;
-  const secure = inferred ? inferred.secure : config.secure;
+  const secure = port === 465 ? true : port === 587 ? false : inferred ? inferred.secure : config.secure;
 
   const transporter = nodemailer.createTransport({
     host,
     port,
     secure,
+    requireTLS: !secure && port === 587,
     auth: {
       user,
-      pass: config.pass,
+      pass,
     },
     connectionTimeout: 10_000,
     greetingTimeout: 10_000,
@@ -132,13 +150,34 @@ export async function sendEmailNotification(
     });
     return {
       ok: true,
-      message: `Email delivered to ${to}.`,
+      message: lang === 'am' ? `ኢሜይል ወደ ${to} በተሳካ ሁኔታ ተልኳል።` : `Email delivered to ${to}.`,
     };
   } catch (err) {
     const rawMsg = err instanceof Error ? err.message : 'Email delivery failed';
+    const isAuthError = /535|BadCredentials|Invalid login|EAUTH|Username and Password not accepted/i.test(rawMsg);
+    const isAppPassRequired = /Application-specific password|WebLoginRequired|534/i.test(rawMsg);
+    let friendly: string;
+
+    if (isGmail && (isAuthError || isAppPassRequired)) {
+      friendly =
+        lang === 'am'
+          ? 'Gmail መደበኛ የይለፍ ቃልዎን አይቀበልም (535 BadCredentials)። 2-Step Verification ያብሩ፣ ከዚያ myaccount.google.com/apppasswords ላይ 16-ፊደል Google App Password ፈጥረው ያለ ክፍተት እዚህ ያስገቡ።'
+          : 'Gmail rejected your login (535 BadCredentials). Regular Gmail passwords do not work for SMTP. Turn on 2-Step Verification, create a 16-character App Password at myaccount.google.com/apppasswords, and paste it here (spaces are removed automatically).';
+    } else if (isAuthError) {
+      friendly =
+        lang === 'am'
+          ? 'የኢሜይል መግቢያ አልተሳካም። እባክዎ የላኪ ኢሜይል እና App Password ትክክል መሆናቸውን ያረጋግጡ።'
+          : 'Could not sign in to your mail server. Please verify the sender email and App Password.';
+    } else {
+      friendly =
+        lang === 'am'
+          ? 'ኢሜይል መላክ አልተሳካም። እባክዎ የላኪ ኢሜይል፣ App Password እና የኢንተርኔት ግንኙነትዎን ያረጋግጡ።'
+          : 'Could not send email. Please check the sender email, App Password, and network connection.';
+    }
+
     return {
       ok: false,
-      message: 'Could not send email. Please check the sender email and App Password.',
+      message: friendly,
       error: rawMsg.replace(/AUTH\s+.*/i, 'AUTH [REDACTED]').slice(0, 300),
     };
   } finally {

@@ -58,6 +58,34 @@ const WEEKDAY_AM: Record<string, string> = {
   Sun: 'እሁ',
 };
 
+const WEEKDAYS_AM_FULL = ['እሁድ', 'ሰኞ', 'ማክሰኞ', 'ረቡዕ', 'ሐሙስ', 'ዓርብ', 'ቅዳሜ'];
+const MONTHS_AM = [
+  'ጃንዋሪ',
+  'ፌብሩዋሪ',
+  'ማርች',
+  'ኤፕሪል',
+  'ሜይ',
+  'ጁን',
+  'ጁላይ',
+  'ኦገስት',
+  'ሴፕቴምበር',
+  'ኦክቶበር',
+  'ኖቬምበር',
+  'ዲሴምበር',
+];
+
+function formatLiveDate(date: Date, lang: LanguageCode): string {
+  if (lang === 'am') {
+    return `${WEEKDAYS_AM_FULL[date.getDay()]}፣ ${MONTHS_AM[date.getMonth()]} ${date.getDate()}, ${date.getFullYear()}`;
+  }
+  return date.toLocaleDateString(undefined, {
+    weekday: 'long',
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+  });
+}
+
 function defaultQuickTime(): string {
   const d = new Date(Date.now() + 30 * 60_000);
   return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
@@ -112,7 +140,7 @@ export function DashboardView({
   }, [defaultEmail]);
 
   useEffect(() => {
-    const id = window.setInterval(() => setNow(new Date()), 15_000);
+    const id = window.setInterval(() => setNow(new Date()), 1_000);
     return () => window.clearInterval(id);
   }, []);
 
@@ -163,16 +191,18 @@ export function DashboardView({
   const todayPct =
     stats.todayTotal > 0 ? Math.round((stats.todayCompleted / stats.todayTotal) * 100) : 0;
   const hour = now.getHours();
+  const isMorning = hour >= 5 && hour < 12;
+  const isDaytime = hour >= 12 && hour < 18;
   const greeting =
     lang === 'am'
-      ? hour < 12
+      ? isMorning
         ? 'እንደምን አደሩ'
-        : hour < 18
+        : isDaytime
           ? 'እንደምን ዋሉ'
           : 'እንደምን አመሹ'
-      : hour < 12
+      : isMorning
         ? 'Good morning'
-        : hour < 18
+        : isDaytime
           ? 'Good afternoon'
           : 'Good evening';
 
@@ -186,12 +216,12 @@ export function DashboardView({
   return (
     <div className="space-y-6">
       {/* Executive overview banner */}
-      <section className="flex flex-col justify-between gap-5 rounded-xl border border-slate-200 bg-white p-6 md:flex-row md:items-center dark:border-slate-800 dark:bg-slate-900">
+      <section className="flex flex-col justify-between gap-4 rounded-xl border border-slate-200 bg-white p-4 sm:gap-5 sm:p-6 md:flex-row md:items-center dark:border-slate-800 dark:bg-slate-900">
         <div className="min-w-0">
           <p className="text-xl font-semibold tracking-tight text-slate-900 dark:text-slate-50">
             {greeting}
           </p>
-          {hasTasks ? (
+          {hasTasks && (
             <>
               <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
                 <span className="font-mono tabular-nums">{stats.todayCompleted}</span> /{' '}
@@ -213,23 +243,24 @@ export function DashboardView({
                 )}
               </p>
             </>
-          ) : (
-            <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-              {t(lang, 'emptyDashboardTitle')}
-            </p>
           )}
         </div>
 
-        <div className="flex shrink-0 flex-col items-start gap-2 md:items-end">
+        <div className="flex shrink-0 flex-col items-start gap-1 md:items-end">
           <span className="font-mono text-2xl font-semibold tabular-nums text-slate-900 dark:text-slate-50">
-            {now.toLocaleTimeString(lang === 'am' ? 'am-ET' : [], {
+            {now.toLocaleTimeString(lang === 'am' ? undefined : undefined, {
               hour: '2-digit',
               minute: '2-digit',
+              second: '2-digit',
+              hour12: lang !== 'am',
             })}
+          </span>
+          <span className="text-xs text-slate-500 dark:text-slate-400">
+            {formatLiveDate(now, lang)}
           </span>
           {hasTasks && (
             <div className="flex items-center gap-3">
-              <div className="h-2 w-40 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+              <div className="h-2 w-32 overflow-hidden rounded-full bg-slate-100 sm:w-40 dark:bg-slate-800">
                 <div
                   className="h-full rounded-full bg-teal-600 transition-all duration-300 dark:bg-teal-500"
                   style={{ width: `${todayPct}%` }}
@@ -256,13 +287,13 @@ export function DashboardView({
             placeholder={t(lang, 'quickAddPlaceholder')}
             className="min-w-0 flex-1 rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-teal-600 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-500"
           />
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
             <input
               type="date"
               value={quickDate}
               onChange={(e) => setQuickDate(e.target.value)}
               aria-label={t(lang, 'fieldDate')}
-              className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-2 font-mono text-xs tabular-nums text-slate-800 focus:border-teal-600 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+              className="w-full min-w-0 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-2 font-mono text-xs tabular-nums text-slate-800 focus:border-teal-600 focus:outline-none sm:w-auto dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
             />
             <input
               type="time"
@@ -270,12 +301,12 @@ export function DashboardView({
               value={quickTime}
               onChange={(e) => setQuickTime(e.target.value)}
               aria-label={t(lang, 'fieldTime')}
-              className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-2 font-mono text-xs tabular-nums text-slate-800 focus:border-teal-600 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+              className="w-full min-w-0 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-2 font-mono text-xs tabular-nums text-slate-800 focus:border-teal-600 focus:outline-none sm:w-auto dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
             />
             <button
               type="submit"
               disabled={adding || !quickTitle.trim()}
-              className="inline-flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-teal-700 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-teal-800 disabled:opacity-50 dark:bg-teal-600 dark:hover:bg-teal-500"
+              className="col-span-2 inline-flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-teal-700 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-teal-800 disabled:opacity-50 sm:col-span-1 dark:bg-teal-600 dark:hover:bg-teal-500"
             >
               <Plus className="h-4 w-4" />
               {t(lang, 'quickAddButton')}
